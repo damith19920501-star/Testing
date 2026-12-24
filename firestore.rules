@@ -1,0 +1,282 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Default deny catch-all safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Primitive Helpers ---
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isStr(val, minLen, maxLen) {
+      return val is string && val.size() >= minLen && val.size() <= maxLen;
+    }
+
+    function isIsoDate(val) {
+      return val is string && val.size() == 10 && val.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$');
+    }
+
+    // --- Validation Blueprints ---
+    function isValidUserWorkspace(data, userId) {
+      return data.keys().hasAll([
+          'ownerId', 'email', 'currency', 'usdRate', 'eurRate',
+          'agencyName', 'bankRef', 'spreadsheetId', 'spreadsheetName',
+          'spreadsheetUrl', 'lastSyncedAt', 'syncUrl', 'syncToken',
+          'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'email', 'currency', 'usdRate', 'eurRate',
+          'agencyName', 'bankRef', 'spreadsheetId', 'spreadsheetName',
+          'spreadsheetUrl', 'lastSyncedAt', 'syncUrl', 'syncToken',
+          'createdAt', 'updatedAt'
+        ])
+        && data.ownerId == userId
+        && data.ownerId == request.auth.uid
+        && isStr(data.email, 0, 200)
+        && data.currency in ['LKR', 'USD', 'EUR']
+        && data.usdRate is number && data.usdRate > 0 && data.usdRate <= 100000
+        && data.eurRate is number && data.eurRate > 0 && data.eurRate <= 100000
+        && isStr(data.agencyName, 0, 120)
+        && isStr(data.bankRef, 0, 240)
+        && isStr(data.spreadsheetId, 0, 160)
+        && isStr(data.spreadsheetName, 0, 200)
+        && isStr(data.spreadsheetUrl, 0, 500)
+        && isStr(data.lastSyncedAt, 0, 64)
+        && isStr(data.syncUrl, 0, 500)
+        && isStr(data.syncToken, 0, 200)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidProperty(data, userId, propertyId) {
+      return data.keys().hasAll([
+          'id', 'ownerId', 'name', 'owner', 'whatsapp', 'district',
+          'rooms', 'commissionPct', 'status', 'bookingUrl', 'agodaUrl',
+          'airbnbUrl', 'expediaUrl', 'notes', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'ownerId', 'name', 'owner', 'whatsapp', 'district',
+          'rooms', 'commissionPct', 'status', 'bookingUrl', 'agodaUrl',
+          'airbnbUrl', 'expediaUrl', 'notes', 'createdAt', 'updatedAt'
+        ])
+        && data.id == propertyId
+        && isValidId(data.id)
+        && data.ownerId == userId
+        && data.ownerId == request.auth.uid
+        && isStr(data.name, 1, 160)
+        && isStr(data.owner, 0, 120)
+        && isStr(data.whatsapp, 0, 40)
+        && isStr(data.district, 0, 100)
+        && data.rooms is list && data.rooms.size() <= 50
+        && (data.rooms.size() == 0 || (data.rooms[0] is string && data.rooms[0].size() <= 120))
+        && data.commissionPct is number && data.commissionPct >= 0 && data.commissionPct <= 100
+        && data.status in ['Onboarding', 'Live', 'Paused']
+        && isStr(data.bookingUrl, 0, 500)
+        && isStr(data.agodaUrl, 0, 500)
+        && isStr(data.airbnbUrl, 0, 500)
+        && isStr(data.expediaUrl, 0, 500)
+        && isStr(data.notes, 0, 1000)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidBooking(data, userId, bookingId) {
+      return data.keys().hasAll([
+          'id', 'ownerId', 'propertyId', 'roomType', 'guestName', 'ota',
+          'checkIn', 'checkOut', 'grossLkr', 'otaFeePct', 'commissionPct',
+          'status', 'payoutStatus', 'overrideReason', 'notes',
+          'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'ownerId', 'propertyId', 'roomType', 'guestName', 'ota',
+          'checkIn', 'checkOut', 'grossLkr', 'otaFeePct', 'commissionPct',
+          'status', 'payoutStatus', 'overrideReason', 'notes',
+          'createdAt', 'updatedAt'
+        ])
+        && data.id == bookingId
+        && isValidId(data.id)
+        && data.ownerId == userId
+        && data.ownerId == request.auth.uid
+        && isValidId(data.propertyId)
+        && isStr(data.roomType, 1, 120)
+        && isStr(data.guestName, 0, 160)
+        && data.ota in ['Booking.com', 'Agoda', 'Airbnb', 'Expedia', 'Direct']
+        && isIsoDate(data.checkIn)
+        && isIsoDate(data.checkOut)
+        && data.checkOut > data.checkIn
+        && data.grossLkr is number && data.grossLkr >= 0 && data.grossLkr <= 1000000000
+        && data.otaFeePct is number && data.otaFeePct >= 0 && data.otaFeePct <= 100
+        && data.commissionPct is number && data.commissionPct >= 0 && data.commissionPct <= 100
+        && data.status in ['Confirmed', 'Completed', 'Cancelled', 'No-Show']
+        && data.payoutStatus in ['Pending', 'Invoiced', 'Paid']
+        && isStr(data.overrideReason, 0, 500)
+        && isStr(data.notes, 0, 1000)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidIcalLink(data, userId, icalId) {
+      return data.keys().hasAll([
+          'id', 'ownerId', 'propertyId', 'roomType', 'googleCalId',
+          'bookingIcsUrl', 'agodaIcsUrl', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'ownerId', 'propertyId', 'roomType', 'googleCalId',
+          'bookingIcsUrl', 'agodaIcsUrl', 'createdAt', 'updatedAt'
+        ])
+        && data.id == icalId
+        && isValidId(data.id)
+        && data.ownerId == userId
+        && data.ownerId == request.auth.uid
+        && isValidId(data.propertyId)
+        && isStr(data.roomType, 1, 120)
+        && isStr(data.googleCalId, 0, 300)
+        && isStr(data.bookingIcsUrl, 0, 600)
+        && isStr(data.agodaIcsUrl, 0, 600)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // --- User Workspace (Private Owner-Only Settings & PII) ---
+    match /users/{userId} {
+      allow get: if isValidId(userId) && isOwner(userId);
+      allow list: if false;
+      allow create: if isVerified()
+        && isValidId(userId)
+        && isOwner(userId)
+        && isValidUserWorkspace(incoming(), userId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerified()
+        && isValidId(userId)
+        && isOwner(userId)
+        && isValidUserWorkspace(incoming(), userId)
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'email', 'currency', 'usdRate', 'eurRate',
+          'agencyName', 'bankRef', 'spreadsheetId', 'spreadsheetName',
+          'spreadsheetUrl', 'lastSyncedAt', 'syncUrl', 'syncToken', 'updatedAt'
+        ]);
+      allow delete: if isVerified() && isValidId(userId) && isOwner(userId);
+
+      // --- Properties Subcollection ---
+      match /properties/{propertyId} {
+        allow get: if isValidId(userId) && isValidId(propertyId) && isOwner(userId);
+        allow list: if isOwner(userId) && existing().ownerId == request.auth.uid;
+        allow create: if isVerified()
+          && isValidId(userId)
+          && isValidId(propertyId)
+          && isOwner(userId)
+          && isValidProperty(incoming(), userId, propertyId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && existsAfter(/databases/$(database)/documents/users/$(userId));
+        allow update: if isVerified()
+          && isValidId(userId)
+          && isValidId(propertyId)
+          && isOwner(userId)
+          && isValidProperty(incoming(), userId, propertyId)
+          && incoming().id == existing().id
+          && incoming().ownerId == existing().ownerId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly([
+            'name', 'owner', 'whatsapp', 'district', 'rooms',
+            'commissionPct', 'status', 'bookingUrl', 'agodaUrl',
+            'airbnbUrl', 'expediaUrl', 'notes', 'updatedAt'
+          ]);
+        allow delete: if isVerified() && isValidId(userId) && isValidId(propertyId) && isOwner(userId);
+      }
+
+      // --- Bookings Subcollection ---
+      match /bookings/{bookingId} {
+        allow get: if isValidId(userId) && isValidId(bookingId) && isOwner(userId);
+        allow list: if isOwner(userId) && existing().ownerId == request.auth.uid;
+        allow create: if isVerified()
+          && isValidId(userId)
+          && isValidId(bookingId)
+          && isOwner(userId)
+          && isValidBooking(incoming(), userId, bookingId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && existsAfter(/databases/$(database)/documents/users/$(userId))
+          && existsAfter(/databases/$(database)/documents/users/$(userId)/properties/$(incoming().propertyId));
+        allow update: if isVerified()
+          && isValidId(userId)
+          && isValidId(bookingId)
+          && isOwner(userId)
+          && isValidBooking(incoming(), userId, bookingId)
+          && incoming().id == existing().id
+          && incoming().ownerId == existing().ownerId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && (
+            incoming().diff(existing()).affectedKeys().hasOnly(['payoutStatus', 'status', 'updatedAt'])
+            || incoming().diff(existing()).affectedKeys().hasOnly([
+              'propertyId', 'roomType', 'guestName', 'ota', 'checkIn', 'checkOut',
+              'grossLkr', 'otaFeePct', 'commissionPct', 'status', 'payoutStatus',
+              'overrideReason', 'notes', 'updatedAt'
+            ])
+          )
+          && existsAfter(/databases/$(database)/documents/users/$(userId)/properties/$(incoming().propertyId));
+        allow delete: if isVerified() && isValidId(userId) && isValidId(bookingId) && isOwner(userId);
+      }
+
+      // --- iCal Links Subcollection ---
+      match /icals/{icalId} {
+        allow get: if isValidId(userId) && isValidId(icalId) && isOwner(userId);
+        allow list: if isOwner(userId) && existing().ownerId == request.auth.uid;
+        allow create: if isVerified()
+          && isValidId(userId)
+          && isValidId(icalId)
+          && isOwner(userId)
+          && isValidIcalLink(incoming(), userId, icalId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && existsAfter(/databases/$(database)/documents/users/$(userId))
+          && existsAfter(/databases/$(database)/documents/users/$(userId)/properties/$(incoming().propertyId));
+        allow update: if isVerified()
+          && isValidId(userId)
+          && isValidId(icalId)
+          && isOwner(userId)
+          && isValidIcalLink(incoming(), userId, icalId)
+          && incoming().id == existing().id
+          && incoming().ownerId == existing().ownerId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly([
+            'propertyId', 'roomType', 'googleCalId', 'bookingIcsUrl', 'agodaIcsUrl', 'updatedAt'
+          ])
+          && existsAfter(/databases/$(database)/documents/users/$(userId)/properties/$(incoming().propertyId));
+        allow delete: if isVerified() && isValidId(userId) && isValidId(icalId) && isOwner(userId);
+      }
+    }
+  }
+}

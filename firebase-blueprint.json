@@ -1,0 +1,408 @@
+{
+  "entities": {
+    "UserWorkspace": {
+      "title": "UserWorkspace",
+      "description": "Private agency workspace settings and linked spreadsheet metadata for an authenticated user.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "UID of the owning Firebase Auth user."
+        },
+        "email": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 200,
+          "description": "Owner email address (private, owner-read only)."
+        },
+        "currency": {
+          "type": "string",
+          "enum": ["LKR", "USD", "EUR"],
+          "description": "Active display currency."
+        },
+        "usdRate": {
+          "type": "number",
+          "description": "LKR per 1 USD conversion rate."
+        },
+        "eurRate": {
+          "type": "number",
+          "description": "LKR per 1 EUR conversion rate."
+        },
+        "agencyName": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 120,
+          "description": "Agency brand name printed on settlement statements."
+        },
+        "bankRef": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 240,
+          "description": "Bank and payment reference shown on owner invoices."
+        },
+        "spreadsheetId": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 160,
+          "description": "Linked Google Sheets spreadsheet ID."
+        },
+        "spreadsheetName": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 200,
+          "description": "Linked Google Sheets file name."
+        },
+        "spreadsheetUrl": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 500,
+          "description": "Linked Google Sheets URL."
+        },
+        "lastSyncedAt": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 64,
+          "description": "ISO timestamp of last Google Sheets sync."
+        },
+        "syncUrl": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 500,
+          "description": "Optional Google Apps Script Web App URL."
+        },
+        "syncToken": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 200,
+          "description": "Optional private webhook token (owner-only)."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when workspace was created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when workspace was last updated."
+        }
+      },
+      "required": [
+        "ownerId",
+        "email",
+        "currency",
+        "usdRate",
+        "eurRate",
+        "agencyName",
+        "bankRef",
+        "spreadsheetId",
+        "spreadsheetName",
+        "spreadsheetUrl",
+        "lastSyncedAt",
+        "syncUrl",
+        "syncToken",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Property": {
+      "title": "Property",
+      "description": "Partner hotel or villa onboarded by the agency.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Property identifier."
+        },
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "UID of the owning Firebase Auth user."
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160,
+          "description": "Hotel or villa name."
+        },
+        "owner": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 120,
+          "description": "Property owner contact name."
+        },
+        "whatsapp": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 40,
+          "description": "Owner WhatsApp phone number."
+        },
+        "district": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 100,
+          "description": "District or town location."
+        },
+        "rooms": {
+          "type": "array",
+          "description": "Bounded list of room type names (max 50)."
+        },
+        "commissionPct": {
+          "type": "number",
+          "description": "Agency commission percentage (0 to 100)."
+        },
+        "status": {
+          "type": "string",
+          "enum": ["Onboarding", "Live", "Paused"],
+          "description": "Onboarding lifecycle status."
+        },
+        "bookingUrl": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 500
+        },
+        "agodaUrl": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 500
+        },
+        "airbnbUrl": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 500
+        },
+        "expediaUrl": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 500
+        },
+        "notes": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 1000
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "ownerId",
+        "name",
+        "owner",
+        "whatsapp",
+        "district",
+        "rooms",
+        "commissionPct",
+        "status",
+        "bookingUrl",
+        "agodaUrl",
+        "airbnbUrl",
+        "expediaUrl",
+        "notes",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Booking": {
+      "title": "Booking",
+      "description": "Reservation record synced to calendar and monthly owner settlements.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "propertyId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "roomType": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "guestName": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 160
+        },
+        "ota": {
+          "type": "string",
+          "enum": ["Booking.com", "Agoda", "Airbnb", "Expedia", "Direct"]
+        },
+        "checkIn": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 10,
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+        },
+        "checkOut": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 10,
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+        },
+        "grossLkr": {
+          "type": "number"
+        },
+        "otaFeePct": {
+          "type": "number"
+        },
+        "commissionPct": {
+          "type": "number"
+        },
+        "status": {
+          "type": "string",
+          "enum": ["Confirmed", "Completed", "Cancelled", "No-Show"]
+        },
+        "payoutStatus": {
+          "type": "string",
+          "enum": ["Pending", "Invoiced", "Paid"]
+        },
+        "overrideReason": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 500
+        },
+        "notes": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 1000
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "ownerId",
+        "propertyId",
+        "roomType",
+        "guestName",
+        "ota",
+        "checkIn",
+        "checkOut",
+        "grossLkr",
+        "otaFeePct",
+        "commissionPct",
+        "status",
+        "payoutStatus",
+        "overrideReason",
+        "notes",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "IcalLink": {
+      "title": "IcalLink",
+      "description": "Room-level iCal and Google Calendar mapping.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "propertyId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "roomType": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "googleCalId": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 300
+        },
+        "bookingIcsUrl": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 600
+        },
+        "agodaIcsUrl": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 600
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "ownerId",
+        "propertyId",
+        "roomType",
+        "googleCalId",
+        "bookingIcsUrl",
+        "agodaIcsUrl",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserWorkspace" },
+      "description": "Private workspace settings, currency rates, and optional webhook/sheet pointers owned exclusively by userId."
+    },
+    "/users/{userId}/properties/{propertyId}": {
+      "schema": { "$ref": "#/entities/Property" },
+      "description": "Properties onboarded by userId."
+    },
+    "/users/{userId}/bookings/{bookingId}": {
+      "schema": { "$ref": "#/entities/Booking" },
+      "description": "Booking records owned by userId."
+    },
+    "/users/{userId}/icals/{icalId}": {
+      "schema": { "$ref": "#/entities/IcalLink" },
+      "description": "Room calendar / iCal link records owned by userId."
+    }
+  }
+}

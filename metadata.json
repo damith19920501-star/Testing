@@ -1,0 +1,6 @@
+{
+  "name": "OTA Commission & Booking Control Hub",
+  "description": "Zero-upfront-cost hospitality agency dashboard for managing OTA bookings, room overlaps, client onboarding, WhatsApp settlements, and Google Sheets sync.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
